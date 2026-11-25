@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, PlusIcon, SearchIcon, SearchXIcon, UploadIcon, XIcon } from "lucide-react";
+import { AlertCircleIcon, CheckCircle2Icon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, LoaderCircleIcon, PlusIcon, SearchIcon, SearchXIcon, UploadIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import {
   createMachine,
@@ -17,7 +17,12 @@ import {
   createCustomerSite,
   downloadInitialMachineTemplate,
   importInitialMachines,
+  getInitialMachineImportProgress,
+  type InitialMachineImportResult,
   type MachineHistoryEvent,
+  type MachineCompany,
+  type MachineDivision,
+  type MachineCurrentStatus,
   type MachineModelRequest,
   type MachineModelResponse,
   type MachineRequest,
@@ -38,6 +43,7 @@ import type { CustomerFormValues } from "../hooks/useCreateCustomerForm";
 import type { CustomerSiteFormValue } from "../components/machines/CreateCustomerSiteDialog";
 import { MachineModelDialog } from "../components/machineModels/MachineModelDialog";
 import { CityDialog } from "../components/cities/CityDialog";
+import { Modal } from "../components/ui/Modal";
 import {
   createCity,
   getCities,
@@ -53,6 +59,10 @@ export function Machines() {
   const [models, setModels] = useState<MachineModelResponse[]>([]);
   const [cities, setCities] = useState<CityResponse[]>([]);
   const [query, setQuery] = useState("");
+  const [companyFilter, setCompanyFilter] = useState<MachineCompany | "">("");
+  const [divisionFilter, setDivisionFilter] = useState<MachineDivision | "">("");
+  const [statusFilter, setStatusFilter] = useState<MachineCurrentStatus | "">("");
+  const [modelFilter, setModelFilter] = useState("");
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
@@ -76,6 +86,13 @@ export function Machines() {
   const [customerCreateOpen, setCustomerCreateOpen] = useState(false);
   const [transferInitialCustomerId, setTransferInitialCustomerId] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [importProgress, setImportProgress] = useState(0);
+  const [importStage, setImportStage] = useState<"uploading" | "processing" | "success" | "error">("uploading");
+  const [importFileName, setImportFileName] = useState("");
+  const [importResult, setImportResult] = useState<InitialMachineImportResult | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importMessage, setImportMessage] = useState("Preparing upload");
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -141,7 +158,13 @@ export function Machines() {
     const timer = window.setTimeout(() => {
       setSearching(true);
       setError(null);
-      getMachinesPage({ page, size: 20, query })
+      getMachinesPage({
+        page, size: 20, query,
+        company: companyFilter || undefined,
+        division: divisionFilter || undefined,
+        status: statusFilter || undefined,
+        modelId: modelFilter ? Number(modelFilter) : undefined,
+      })
         .then((data) => {
           if (!cancelled) {
             setMachines(data.content);
@@ -166,9 +189,16 @@ export function Machines() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [page, query]);
+  }, [page, query, companyFilter, divisionFilter, statusFilter, modelFilter]);
   const clearSearch = () => {
     setQuery("");
+    setPage(0);
+  };
+  const clearFilters = () => {
+    setCompanyFilter("");
+    setDivisionFilter("");
+    setStatusFilter("");
+    setModelFilter("");
     setPage(0);
   };
   const userId = () => {
@@ -313,13 +343,39 @@ export function Machines() {
   const importExcel = async (file?: File) => {
     if (!file) return;
     setImporting(true);
+    setImportDialogOpen(true);
+    setImportProgress(0);
+    setImportStage("uploading");
+    setImportFileName(file.name);
+    setImportResult(null);
+    setImportError(null);
+    setImportMessage("Uploading Excel file");
+    const importId = crypto.randomUUID();
+    const progressTimer = window.setInterval(() => {
+      void getInitialMachineImportProgress(importId).then((progress) => {
+        setImportProgress(progress.percent);
+        setImportMessage(progress.message);
+        setImportStage(progress.failed ? "error" : progress.complete ? "success" : "processing");
+        if (progress.error) setImportError(progress.error);
+      }).catch(() => undefined);
+    }, 750);
     try {
-      const result = await importInitialMachines(file, userId());
+      const result = await importInitialMachines(file, userId(), importId, (progress) => {
+        setImportProgress(progress);
+      });
+      setImportProgress(100);
+      setImportStage("success");
+      setImportResult(result);
+      setImportMessage(`Imported ${result.importedMachines} machines`);
       toast.success(`${result.importedMachines} machines imported · ${result.generatedVisits} visits generated · ${result.autoCompletedVisits} past visits completed`);
       await load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Unable to import initial machines.");
+      const message = e instanceof Error ? e.message : "Unable to import initial machines.";
+      setImportStage("error");
+      setImportError(message);
+      toast.error(message);
     } finally {
+      window.clearInterval(progressTimer);
       setImporting(false);
     }
   };
@@ -380,6 +436,26 @@ export function Machines() {
               </button>
             )}
           </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <select value={companyFilter} onChange={(e) => { setCompanyFilter(e.target.value as MachineCompany | ""); setPage(0); }} className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20">
+              <option value="">All companies</option>
+              <option value="GESTETNER">GESTETNER</option>
+              <option value="FINTECH">FINTECH</option>
+            </select>
+            <select value={divisionFilter} onChange={(e) => { setDivisionFilter(e.target.value as MachineDivision | ""); setPage(0); }} className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20">
+              <option value="">All divisions</option>
+              {(["RENTAL","OUTRIGHT","WORKSHOP","AC","PRODUCTION","ELECTRONIC"] as MachineDivision[]).map((division) => <option key={division} value={division}>{division}</option>)}
+            </select>
+            <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as MachineCurrentStatus | ""); setPage(0); }} className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20">
+              <option value="">All statuses</option>
+              {(["INSTALLATION_PENDING","ACTIVE_FS","ACTIVE_MA","NO_SERVICE","OUT_OF_SERVICE","RETURNED","REMOVED"] as MachineCurrentStatus[]).map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}
+            </select>
+            <select value={modelFilter} onChange={(e) => { setModelFilter(e.target.value); setPage(0); }} className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20">
+              <option value="">All models</option>
+              {[...models].sort((a,b) => a.modelNumber.localeCompare(b.modelNumber)).map((model) => <option key={model.modelId} value={model.modelId}>{model.modelNumber}</option>)}
+            </select>
+            <Button variant="secondary" disabled={!companyFilter && !divisionFilter && !statusFilter && !modelFilter} onClick={clearFilters}>Clear filters</Button>
+          </div>
         </div>
         {loading ? (
           <p className="px-6 py-16 text-center text-sm text-ink-muted">
@@ -419,6 +495,60 @@ export function Machines() {
           </div>
         </div>
       </div>
+      <Modal
+        open={importDialogOpen}
+        onClose={() => { if (!importing) setImportDialogOpen(false); }}
+        title="Importing machines"
+        description={importFileName}
+        widthClass="max-w-lg"
+        footer={!importing ? (
+          <div className="flex justify-end">
+            <Button onClick={() => setImportDialogOpen(false)}>Close</Button>
+          </div>
+        ) : undefined}
+      >
+        <div className="space-y-5">
+          <div className="flex items-center gap-3">
+            {importStage === "success" ? <CheckCircle2Icon className="h-9 w-9 text-emerald-600" />
+              : importStage === "error" ? <AlertCircleIcon className="h-9 w-9 text-danger-600" />
+              : <LoaderCircleIcon className="h-9 w-9 animate-spin text-brand-700" />}
+            <div>
+              <p className="font-semibold text-ink">
+                {importStage === "uploading" && "Uploading Excel file"}
+                {importStage === "processing" && "Validating and importing records"}
+                {importStage === "success" && "Import completed successfully"}
+                {importStage === "error" && "Import could not be completed"}
+              </p>
+              <p className="mt-1 text-sm text-ink-muted">
+                {importStage === "uploading" && "Please keep this page open while the file uploads."}
+                {importStage === "processing" && importMessage}
+                {importStage === "success" && "All records were committed to the database."}
+                {importStage === "error" && "No records were committed. Review the error below and correct the sheet."}
+              </p>
+            </div>
+          </div>
+          <div>
+            <div className="mb-2 flex items-center justify-between text-sm">
+              <span className="font-medium text-ink-muted">Progress</span>
+              <span className="font-semibold text-brand-700">{importProgress}%</span>
+            </div>
+            <div className="h-3 overflow-hidden rounded-full bg-canvas">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${importStage === "error" ? "bg-danger-600" : importStage === "success" ? "bg-emerald-600" : "bg-brand-700"}`}
+                style={{ width: `${importProgress}%` }}
+              />
+            </div>
+          </div>
+          {importResult && (
+            <div className="grid grid-cols-3 gap-3 rounded-xl bg-canvas p-4 text-center">
+              <div><p className="text-xl font-semibold text-ink">{importResult.importedMachines}</p><p className="text-xs text-ink-muted">Machines</p></div>
+              <div><p className="text-xl font-semibold text-ink">{importResult.generatedVisits}</p><p className="text-xs text-ink-muted">Visits generated</p></div>
+              <div><p className="text-xl font-semibold text-ink">{importResult.autoCompletedVisits}</p><p className="text-xs text-ink-muted">Past visits completed</p></div>
+            </div>
+          )}
+          {importError && <div className="rounded-lg border border-danger-200 bg-danger-50 p-3 text-sm text-danger-700">{importError}</div>}
+        </div>
+      </Modal>
       <MachineDrawer
         machine={selected}
         loading={detailLoading}

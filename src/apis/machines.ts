@@ -40,11 +40,15 @@ export interface MachinePage {
 }
 
 export const getMachines = async () => (await api.get<MachineResponse[]>('/api/machines')).data;
-export const getMachinesPage = async (params: { page?: number; size?: number; query?: string } = {}) =>
+export const getMachinesPage = async (params: { page?: number; size?: number; query?: string; company?: MachineCompany; division?: MachineDivision; status?: MachineCurrentStatus; modelId?: number } = {}) =>
   (await api.get<MachinePage>('/api/machines/page', { params: {
     page: params.page ?? 0,
     size: params.size ?? 20,
     query: params.query?.trim() || undefined,
+    company: params.company,
+    division: params.division,
+    status: params.status,
+    modelId: params.modelId,
   } })).data;
 export const searchMachines = async (query: string) => (await api.get<MachineResponse[]>('/api/machines/search', { params: { query } })).data;
 export const getMachine = async (id: number) => (await api.get<MachineResponse>(`/api/machines/${id}`)).data;
@@ -77,6 +81,18 @@ export interface InitialMachineImportResult {
   machineIds: number[];
 }
 
+export interface InitialMachineImportProgress {
+  importId: string;
+  stage: 'READING' | 'VALIDATING' | 'IMPORTING' | 'COMPLETED' | 'FAILED';
+  processedRows: number;
+  totalRows: number;
+  percent: number;
+  message: string;
+  complete: boolean;
+  failed: boolean;
+  error: string | null;
+}
+
 export const downloadInitialMachineTemplate = async () => {
   const response = await api.get('/api/initial-machine-import/template', { responseType: 'blob' });
   const url = URL.createObjectURL(response.data);
@@ -87,12 +103,26 @@ export const downloadInitialMachineTemplate = async () => {
   URL.revokeObjectURL(url);
 };
 
-export const importInitialMachines = async (file: File, performedBy: number) => {
+export const importInitialMachines = async (
+  file: File,
+  performedBy: number,
+  importId: string,
+  onProgress?: (progress: number) => void,
+) => {
   const form = new FormData();
   form.append('file', file);
   return (await api.post<InitialMachineImportResult>(
-    `/api/initial-machine-import/import?performedBy=${performedBy}`,
+    `/api/initial-machine-import/import?performedBy=${performedBy}&importId=${encodeURIComponent(importId)}`,
     form,
-    { headers: { 'Content-Type': 'multipart/form-data' } },
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (event) => {
+        if (!event.total) return;
+        onProgress?.(Math.min(5, Math.round((event.loaded / event.total) * 5)));
+      },
+    },
   )).data;
 };
+
+export const getInitialMachineImportProgress = async (importId: string) =>
+  (await api.get<InitialMachineImportProgress>(`/api/initial-machine-import/progress/${encodeURIComponent(importId)}`)).data;
