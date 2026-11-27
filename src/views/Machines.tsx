@@ -12,6 +12,7 @@ import {
   updateMachine,
   transferMachineCustomer,
   changeMachineTechnicians,
+  changeMachineStatus,
   returnMachineToStock,
   getMachineHistory,
   createCustomerSite,
@@ -36,7 +37,7 @@ import { Button } from "../components/ui/Button";
 import { MachinesTable } from "../components/machines/MachinesTable";
 import { MachineDrawer } from "../components/machines/MachineDrawer";
 import { MachineDialog } from "../components/machines/MachineDialog";
-import { CustomerTransferDialog, ReturnToStockDialog, TechnicianChangeDialog } from "../components/machines/MachineWorkflowDialogs";
+import { CustomerTransferDialog, MachineStatusChangeDialog, ReturnToStockDialog, TechnicianChangeDialog } from "../components/machines/MachineWorkflowDialogs";
 import { MachineHistoryDialog } from "../components/machines/MachineHistoryDialog";
 import { CreateCustomerDialog } from "../components/customers/CreateCustomerDialog";
 import type { CustomerFormValues } from "../hooks/useCreateCustomerForm";
@@ -79,6 +80,7 @@ export function Machines() {
   const [cityDialogOpen, setCityDialogOpen] = useState(false);
   const [customerTransferMachine, setCustomerTransferMachine] = useState<MachineResponse | null>(null);
   const [technicianChangeMachine, setTechnicianChangeMachine] = useState<MachineResponse | null>(null);
+  const [statusChangeMachine, setStatusChangeMachine] = useState<MachineResponse | null>(null);
   const [returnMachine, setReturnMachine] = useState<MachineResponse | null>(null);
   const [historyMachine, setHistoryMachine] = useState<MachineResponse | null>(null);
   const [historyEvents, setHistoryEvents] = useState<MachineHistoryEvent[]>([]);
@@ -311,6 +313,11 @@ export function Machines() {
     if (!technicianChangeMachine) return;
     const result = await changeMachineTechnicians(technicianChangeMachine.machineId, { ...value, performedBy: userId(), reason: value.reason || null });
     applyWorkflowResult(result); setTechnicianChangeMachine(null); toast.success("Technician assignments updated");
+  };
+  const changeStatus = async (value: { status: MachineCurrentStatus; reason: string }) => {
+    if (!statusChangeMachine) return;
+    const result = await changeMachineStatus(statusChangeMachine.machineId, { ...value, performedBy: userId() });
+    applyWorkflowResult(result); setStatusChangeMachine(null); toast.success("Machine status updated", { description: value.status.replaceAll("_", " ") });
   };
   const returnToStock = async (value: { returnDate: string; reason: string }) => {
     if (!returnMachine) return;
@@ -565,12 +572,14 @@ export function Machines() {
         onDelete={(m) => void remove(m)}
         onChangeCustomer={(machine) => { setTransferInitialCustomerId(null); setCustomerTransferMachine(machine); }}
         onChangeTechnicians={setTechnicianChangeMachine}
+        onChangeStatus={setStatusChangeMachine}
         onReturn={setReturnMachine}
         onHistory={(machine) => void openHistory(machine)}
       />
       <CustomerTransferDialog key={`${customerTransferMachine?.machineId ?? "customer-closed"}-${transferInitialCustomerId ?? "none"}`} machine={customerTransferMachine} customers={customers} cities={cities} initialCustomerId={transferInitialCustomerId} onCreateCustomer={() => setCustomerCreateOpen(true)} onCreateSite={createTransferSite} onClose={() => { setCustomerTransferMachine(null); setTransferInitialCustomerId(null); }} onSave={changeCustomer} />
       <CreateCustomerDialog open={customerCreateOpen} onClose={() => setCustomerCreateOpen(false)} onCreate={createTransferCustomer} />
       <TechnicianChangeDialog key={technicianChangeMachine?.machineId ?? "technician-closed"} machine={technicianChangeMachine} technicians={technicians} onClose={() => setTechnicianChangeMachine(null)} onSave={changeTechnicians} />
+      <MachineStatusChangeDialog key={statusChangeMachine?.machineId ?? "status-closed"} machine={statusChangeMachine} onClose={() => setStatusChangeMachine(null)} onSave={changeStatus} />
       <ReturnToStockDialog key={returnMachine?.machineId ?? "return-closed"} machine={returnMachine} onClose={() => setReturnMachine(null)} onSave={returnToStock} />
       <MachineHistoryDialog machine={historyMachine} events={historyEvents} loading={historyLoading} onClose={() => setHistoryMachine(null)} />
       <MachineDialog

@@ -68,6 +68,7 @@ export const createCustomerSite = async (request: { site: { customerId: number; 
 export const getMachineHistory = async (id: number) => (await api.get<MachineHistoryEvent[]>(`/api/machines/${id}/history`)).data;
 export const transferMachineCustomer = async (id: number, request: { customerId: number; customerSiteId: number; assignmentType: 'OUTRIGHT_SALE' | 'RENTAL'; effectiveDate: string; performedBy: number; reason: string | null }) => (await api.post<MachineResponse>(`/api/machines/${id}/customer-transfer`, request)).data;
 export const changeMachineTechnicians = async (id: number, request: { mainTechnicianId: number | null; serviceTechnicianId: number | null; effectiveDate: string; performedBy: number; reason: string | null }) => (await api.post<MachineResponse>(`/api/machines/${id}/technicians`, request)).data;
+export const changeMachineStatus = async (id: number, request: { status: MachineCurrentStatus; performedBy: number; reason: string }) => (await api.post<MachineResponse>(`/api/machines/${id}/status`, request)).data;
 export const returnMachineToStock = async (id: number, request: { returnDate: string; performedBy: number; reason: string }) => (await api.post<MachineResponse>(`/api/machines/${id}/return-to-stock`, request)).data;
 export const getMachineModels = async () => (await api.get<MachineModelResponse[]>('/api/machine-models')).data;
 export const createMachineModel = async (request: MachineModelRequest) => (await api.post<MachineModelResponse>('/api/machine-models', request)).data;
