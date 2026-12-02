@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, SearchIcon, SearchXIcon, XIcon } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,7 +9,8 @@ import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { CustomersTable } from '../components/customers/CustomersTable';
 import { CustomerMachinesDrawer } from '../components/customers/CustomerMachinesDrawer';
 import { CreateCustomerDialog } from '../components/customers/CreateCustomerDialog';
-import { createCustomer, getCustomersPage, type ApiCustomerGrade, type ApiCustomerSegment, type ApiCustomerType, type CustomerResponse } from '../apis/customers';
+import { EditCustomerDialog } from '../components/customers/EditCustomerDialog';
+import { createCustomer, getCustomersPage, updateCustomer, type ApiCustomerGrade, type ApiCustomerSegment, type ApiCustomerType, type CustomerResponse, type UpdateCustomerRequest } from '../apis/customers';
 import { getCustomerMachineCounts, getMachinesByCustomer, type MachineResponse } from '../apis/machines';
 import { ApiError } from '../apis/http';
 import type { CustomerFormValues } from '../hooks/useCreateCustomerForm';
@@ -35,6 +36,7 @@ export function Customers() {
   const [grade, setGrade] = useState<'all' | CustomerGrade>('all');
   const searchParams = useSearchParams();
   const [createOpen, setCreateOpen] = useState(() => searchParams.get('create') === '1');
+  const [editOpen, setEditOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(() => {
     const id = searchParams.get('customer');
     return id ? Number(id) : null;
@@ -182,6 +184,18 @@ export function Customers() {
     }
   };
 
+  const handleUpdate = async (values: Omit<UpdateCustomerRequest, 'updatedBy'>) => {
+    if (!selectedId) return;
+    const storedUser = localStorage.getItem('currentUser') ?? sessionStorage.getItem('currentUser');
+    const updatedBy = storedUser ? Number((JSON.parse(storedUser) as { userId?: number }).userId) : 0;
+    if (!updatedBy) throw new Error('Your user session is missing. Please sign in again.');
+    const response = await updateCustomer(selectedId, { ...values, updatedBy });
+    const updated = toCustomer(response);
+    setCustomers((current) => current.map((item) => item.customerId === updated.customerId ? updated : item));
+    setEditOpen(false);
+    toast.success('Customer details updated');
+  };
+
   const selected = customers.find((c) => c.customerId === selectedId) ?? null;
 
   useEffect(() => {
@@ -315,8 +329,9 @@ export function Customers() {
         </div>
       </div>
 
-      <CustomerMachinesDrawer customer={selected} machines={customerMachines} loading={machinesLoading} onClose={() => setSelectedId(null)} />
+      <CustomerMachinesDrawer key={selected?.customerId ?? 'no-customer'} customer={selected} machines={customerMachines} loading={machinesLoading} onEdit={() => setEditOpen(true)} onClose={() => { setEditOpen(false); setSelectedId(null); }} />
       <CreateCustomerDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreate={handleCreate} />
+      <EditCustomerDialog key={`${selected?.customerId ?? 'none'}-${editOpen}`} open={editOpen} customer={selected} onClose={() => setEditOpen(false)} onSave={handleUpdate} />
     </div>);
 
 }

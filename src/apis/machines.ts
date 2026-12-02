@@ -16,7 +16,7 @@ export interface MachineRequest {
 
 export interface MachineResponse {
   machineId: number; machineReferenceNumber: string; serialNumber: string; company: MachineCompany; division: MachineDivision;
-  modelId: number; modelNumber: string; modelName: string; currentStatus: MachineCurrentStatus;
+  modelId: number; modelNumber: string; modelName: string; currentStatus: MachineCurrentStatus; agreementType: 'FS' | 'MA' | 'NS' | null;
   currentMainTechnicianId: number | null; currentServiceTechnicianId: number | null; dealerId: number | null; repId: number | null; salesmanId: number | null;
   originalInstallDate: string | null; machineNote: string | null; creditNoteNumber: string | null;
   customerSiteId: number; customerId: number; siteName: string; addressLine1: string; addressLine2: string | null; addressLine3: string | null;
