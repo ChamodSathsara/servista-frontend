@@ -3,15 +3,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlusIcon, SearchIcon, SearchXIcon, XIcon } from 'lucide-react';
 import { toast } from 'sonner';
-import { createTechnician, getTechnician, getTechnicians, type CreateTechnicianRequest, type TechnicianArea, type TechnicianCompany, type TechnicianDivision, type TechnicianResponse, type TechnicianRole } from '../apis/technicians';
+import { createTechnician, getTechnician, getTechnicians, updateTechnician, type CreateTechnicianRequest, type UpdateTechnicianRequest, type TechnicianArea, type TechnicianCompany, type TechnicianDivision, type TechnicianResponse, type TechnicianRole } from '../apis/technicians';
 import { ApiError } from '../apis/http';
 import { Button } from '../components/ui/Button';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { TechOfficersTable } from '../components/techOfficers/TechOfficersTable';
 import { TechOfficerDrawer } from '../components/techOfficers/TechOfficerDrawer';
 import { CreateTechOfficerDialog } from '../components/techOfficers/CreateTechOfficerDialog';
+import { EditTechOfficerDialog } from '../components/techOfficers/EditTechOfficerDialog';
 
 type CreateValues = Omit<CreateTechnicianRequest, 'createdBy'>;
+type EditValues = Omit<UpdateTechnicianRequest, 'updatedBy'>;
 type StatusFilter = 'all' | 'active' | 'inactive';
 type DivisionFilter = 'all' | TechnicianDivision;
 type CompanyFilter = 'all' | TechnicianCompany;
@@ -29,6 +31,7 @@ export function TechOfficers() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [selected, setSelected] = useState<TechnicianResponse | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -90,7 +93,20 @@ export function TechOfficers() {
     catch (error) { setDetailError(error instanceof Error ? error.message : 'Unable to load technician details.'); }
     finally { setDetailLoading(false); }
   };
-  const closeDetails = () => { setSelected(null); setDetailError(null); setDetailLoading(false); };
+  const handleUpdate = async (values: EditValues) => {
+    if (!selected) return;
+    try {
+      const updated = await updateTechnician(selected.technicianId, { ...values, updatedBy: currentUserId() });
+      setSelected(updated);
+      setTechnicians(current => current.map(item => item.technicianId === updated.technicianId ? updated : item));
+      setEditOpen(false);
+      toast.success(`${updated.user.userName} updated`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Technician update failed.');
+      throw error;
+    }
+  };
+  const closeDetails = () => { setEditOpen(false); setSelected(null); setDetailError(null); setDetailLoading(false); };
 
   return <div className="mx-auto max-w-7xl">
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><h1 className="text-2xl font-semibold tracking-tight text-ink">Tech Officers</h1>
@@ -125,6 +141,7 @@ export function TechOfficers() {
       <div className="border-t border-line px-5 py-3 text-xs text-ink-muted">Showing {filtered.length} of {technicians.length} technicians</div>
     </div>
     <CreateTechOfficerDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreate={handleCreate} />
-    <TechOfficerDrawer technician={selected} loading={detailLoading} error={detailError} onClose={closeDetails} />
+    <TechOfficerDrawer technician={selected} loading={detailLoading} error={detailError} onEdit={() => setEditOpen(true)} onClose={closeDetails} />
+    <EditTechOfficerDialog key={`${selected?.technicianId ?? 'none'}-${editOpen}`} open={editOpen} technician={selected} onClose={() => setEditOpen(false)} onSave={handleUpdate} />
   </div>;
 }

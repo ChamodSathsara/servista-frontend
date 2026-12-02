@@ -44,7 +44,7 @@ export interface CreateTechnicianRequest {
   technicianRole: TechnicianRole;
 }
 
-export interface UpdateTechnicianRequest extends Omit<CreateTechnicianRequest, 'createdBy' | 'companies' | 'password'> {
+export interface UpdateTechnicianRequest extends Omit<CreateTechnicianRequest, 'createdBy' | 'password'> {
   password?: string | null;
   updatedBy: number;
 }
