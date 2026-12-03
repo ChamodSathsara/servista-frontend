@@ -54,6 +54,8 @@ export const searchMachines = async (query: string) => (await api.get<MachineRes
 export const getMachine = async (id: number) => (await api.get<MachineResponse>(`/api/machines/${id}`)).data;
 export const getMachinesByCustomer = async (customerId: number) =>
   (await api.get<MachineResponse[]>(`/api/machines/customer/${customerId}`)).data;
+export const getMachinesByMainTechnician = async (technicianId: number) =>
+  (await api.get<MachineResponse[]>(`/api/machines/main-technician/${technicianId}`)).data;
 export const getCustomerMachineCounts = async (customerIds: number[]) =>
   (await api.get<Record<string, number>>('/api/machines/customer-counts', {
     params: { customerIds: customerIds.join(',') },

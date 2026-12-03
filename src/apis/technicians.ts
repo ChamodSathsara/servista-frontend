@@ -49,6 +49,22 @@ export interface UpdateTechnicianRequest extends Omit<CreateTechnicianRequest, '
   updatedBy: number;
 }
 
+export interface PerformanceMetric {
+  allJobs: number;
+  cancelledJobs: number;
+  eligibleJobs: number;
+  completedJobs: number;
+  percentage: number;
+}
+
+export interface TechnicianPerformanceResponse {
+  technicianId: number;
+  fromDate: string | null;
+  toDate: string | null;
+  serviceVisits: PerformanceMetric;
+  breakdowns: PerformanceMetric;
+}
+
 export async function getTechnicians(): Promise<TechnicianResponse[]> {
   const { data } = await api.get<TechnicianResponse[]>('/api/users/technician');
   return data;
@@ -56,6 +72,18 @@ export async function getTechnicians(): Promise<TechnicianResponse[]> {
 
 export async function getTechnician(technicianId: number): Promise<TechnicianResponse> {
   const { data } = await api.get<TechnicianResponse>(`/api/users/technician/${technicianId}`);
+  return data;
+}
+
+export async function getTechnicianPerformance(
+  technicianId: number,
+  fromDate?: string,
+  toDate?: string,
+): Promise<TechnicianPerformanceResponse> {
+  const { data } = await api.get<TechnicianPerformanceResponse>(
+    `/api/users/technician/${technicianId}/performance`,
+    { params: { fromDate: fromDate || undefined, toDate: toDate || undefined } },
+  );
   return data;
 }
 
