@@ -234,6 +234,10 @@ export function Breakdowns() {
       setFormError("Select a machine.");
       return;
     }
+    if (machine.customerSiteId == null) {
+      setFormError("The selected machine does not have a customer site.");
+      return;
+    }
     if (!technicianId) {
       setFormError("Select a technician.");
       return;
@@ -703,7 +707,7 @@ export function Breakdowns() {
                 const m = machines.find(
                   (x) => String(x.machineId) === e.target.value,
                 );
-                if (m) setEmail(m.email);
+                if (m) setEmail(m.email ?? "");
               }}
               className={fieldClass()}
             >

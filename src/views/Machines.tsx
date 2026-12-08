@@ -39,6 +39,8 @@ import { MachineDrawer } from "../components/machines/MachineDrawer";
 import { MachineDialog } from "../components/machines/MachineDialog";
 import { CustomerTransferDialog, MachineStatusChangeDialog, ReturnToStockDialog, TechnicianChangeDialog } from "../components/machines/MachineWorkflowDialogs";
 import { MachineHistoryDialog } from "../components/machines/MachineHistoryDialog";
+import { MachineAgreementsDialog } from "../components/machines/MachineAgreementsDialog";
+import { createMachineAgreement, getMachineAgreements, type MachineAgreementRequest, type MachineAgreementResponse } from "../apis/machineAgreements";
 import { CreateCustomerDialog } from "../components/customers/CreateCustomerDialog";
 import type { CustomerFormValues } from "../hooks/useCreateCustomerForm";
 import type { CustomerSiteFormValue } from "../components/machines/CreateCustomerSiteDialog";
@@ -85,6 +87,9 @@ export function Machines() {
   const [historyMachine, setHistoryMachine] = useState<MachineResponse | null>(null);
   const [historyEvents, setHistoryEvents] = useState<MachineHistoryEvent[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [agreementMachine, setAgreementMachine] = useState<MachineResponse | null>(null);
+  const [agreements, setAgreements] = useState<MachineAgreementResponse[]>([]);
+  const [agreementsLoading, setAgreementsLoading] = useState(false);
   const [customerCreateOpen, setCustomerCreateOpen] = useState(false);
   const [transferInitialCustomerId, setTransferInitialCustomerId] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
@@ -329,6 +334,23 @@ export function Machines() {
     try { setHistoryEvents(await getMachineHistory(machine.machineId)); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Unable to load machine history."); }
     finally { setHistoryLoading(false); }
+  };
+  const openAgreements = async (machine: MachineResponse) => {
+    setAgreementMachine(machine); setAgreements([]); setAgreementsLoading(true);
+    try { setAgreements(await getMachineAgreements(machine.machineId)); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Unable to load machine agreements."); }
+    finally { setAgreementsLoading(false); }
+  };
+  const addAgreement = async (request: Omit<MachineAgreementRequest, "machineId" | "performedBy">) => {
+    if (!agreementMachine) return;
+    try {
+      const created = await createMachineAgreement({ ...request, machineId: agreementMachine.machineId, performedBy: userId() });
+      setAgreements((previous) => [created, ...previous]);
+      toast.success("Agreement created", { description: created.agreementNumber });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Unable to create agreement.");
+      throw e;
+    }
   };
   const createTransferCustomer = async (value: CustomerFormValues) => {
     const created = await createCustomer({
@@ -575,6 +597,7 @@ export function Machines() {
         onChangeStatus={setStatusChangeMachine}
         onReturn={setReturnMachine}
         onHistory={(machine) => void openHistory(machine)}
+        onAgreements={(machine) => void openAgreements(machine)}
       />
       <CustomerTransferDialog key={`${customerTransferMachine?.machineId ?? "customer-closed"}-${transferInitialCustomerId ?? "none"}`} machine={customerTransferMachine} customers={customers} cities={cities} initialCustomerId={transferInitialCustomerId} onCreateCustomer={() => setCustomerCreateOpen(true)} onCreateSite={createTransferSite} onClose={() => { setCustomerTransferMachine(null); setTransferInitialCustomerId(null); }} onSave={changeCustomer} />
       <CreateCustomerDialog open={customerCreateOpen} onClose={() => setCustomerCreateOpen(false)} onCreate={createTransferCustomer} />
@@ -582,6 +605,7 @@ export function Machines() {
       <MachineStatusChangeDialog key={statusChangeMachine?.machineId ?? "status-closed"} machine={statusChangeMachine} onClose={() => setStatusChangeMachine(null)} onSave={changeStatus} />
       <ReturnToStockDialog key={returnMachine?.machineId ?? "return-closed"} machine={returnMachine} onClose={() => setReturnMachine(null)} onSave={returnToStock} />
       <MachineHistoryDialog machine={historyMachine} events={historyEvents} loading={historyLoading} onClose={() => setHistoryMachine(null)} />
+      <MachineAgreementsDialog machine={agreementMachine} agreements={agreements} loading={agreementsLoading} onClose={() => setAgreementMachine(null)} onCreate={addAgreement} />
       <MachineDialog
         open={dialogOpen}
         machine={editing}
