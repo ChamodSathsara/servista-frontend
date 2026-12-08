@@ -25,10 +25,12 @@ import {
   completeServiceSchedule,
   type ServiceScheduleResponse,
   type ServiceVisitStatus,
+  type ServiceVisitCompany,
+  type ServiceVisitDivision,
+  type ServiceVisitAgreementStatus,
 } from '../apis/serviceSchedules';
 import { getMeterCounterTypes, type MeterCounterTypeResponse } from '../apis/meterReadings';
-import { getTechnicians } from '../apis/technicians';
-import { getCurrentUser, isTechnician, technicianIdForUser } from '../utils/session';
+import { getCurrentUser, isTechnician } from '../utils/session';
 import { getSolutionTypes, type SolutionTypeResponse } from '../apis/solutionTypes';
 import { Button } from '../components/ui/Button';
 import { Drawer } from '../components/ui/Drawer';
@@ -63,6 +65,9 @@ export function SiteVisits() {
   const [totalElements, setTotalElements] = useState(0);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'ALL' | ServiceVisitStatus>('ALL');
+  const [company, setCompany] = useState<'ALL' | ServiceVisitCompany>('ALL');
+  const [division, setDivision] = useState<'ALL' | ServiceVisitDivision>('ALL');
+  const [agreementStatus, setAgreementStatus] = useState<'ALL' | ServiceVisitAgreementStatus>('ALL');
   const [lookupMode, setLookupMode] = useState<LookupMode>('all');
   const [lookupId, setLookupId] = useState('');
   const [activeLookup, setActiveLookup] = useState('All service visits');
@@ -93,6 +98,9 @@ export function SiteVisits() {
         size: 20,
         search: query,
         status: status === 'ALL' ? undefined : status,
+        company: company === 'ALL' ? undefined : company,
+        division: division === 'ALL' ? undefined : division,
+        agreementStatus: agreementStatus === 'ALL' ? undefined : agreementStatus,
       });
       setVisits(result.content);
       setPage(result.number);
@@ -106,7 +114,7 @@ export function SiteVisits() {
     } finally {
       setLoading(false);
     }
-  }, [query, status]);
+  }, [agreementStatus, company, division, query, status]);
 
   useEffect(() => {
     let cancelled = false;
@@ -297,7 +305,8 @@ export function SiteVisits() {
       </section>}
 
       <div className="mt-4 overflow-hidden rounded-xl border border-line bg-white shadow-sm">
-        <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row">
+        <div className="flex flex-col gap-3 border-b border-line p-4">
+          <div className="flex flex-col gap-3 sm:flex-row">
           <div className="flex h-10 flex-1 items-center rounded-lg border border-line sm:max-w-xl">
             <SearchIcon className="ml-3 h-4 w-4 text-ink-subtle" />
             <input
@@ -319,6 +328,18 @@ export function SiteVisits() {
             {(['SCHEDULED', 'DUE', 'STARTED', 'COMPLETED', 'RECALLED', 'CANCELLED'] as ServiceVisitStatus[])
               .map((value) => <option key={value} value={value}>{statusLabel(value)}</option>)}
           </select>
+          </div>
+          {!technicianMode && <div className="grid gap-3 sm:grid-cols-3">
+            <select value={company} onChange={(event) => { setCompany(event.target.value as 'ALL' | ServiceVisitCompany); setPage(0); setLookupMode('all'); }} className="h-10 rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-brand-500" aria-label="Filter by company">
+              <option value="ALL">All companies</option><option value="GESTETNER">GESTETNER</option><option value="FINTECH">FINTECH</option>
+            </select>
+            <select value={division} onChange={(event) => { setDivision(event.target.value as 'ALL' | ServiceVisitDivision); setPage(0); setLookupMode('all'); }} className="h-10 rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-brand-500" aria-label="Filter by division">
+              <option value="ALL">All divisions</option><option value="RENTAL">RENTAL</option><option value="OUTRIGHT">OUTRIGHT</option><option value="WORKSHOP">WORKSHOP</option><option value="AC">AC</option><option value="PRODUCTION">PRODUCTION</option><option value="ELECTRONIC">ELECTRONIC</option>
+            </select>
+            <select value={agreementStatus} onChange={(event) => { setAgreementStatus(event.target.value as 'ALL' | ServiceVisitAgreementStatus); setPage(0); setLookupMode('all'); }} className="h-10 rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-brand-500" aria-label="Filter by agreement status">
+              <option value="ALL">All agreement statuses</option><option value="ACTIVE">ACTIVE</option><option value="EXPIRED">EXPIRED</option><option value="TERMINATED">TERMINATED</option><option value="CANCELLED">CANCELLED</option>
+            </select>
+          </div>}
         </div>
 
         {loading ? (

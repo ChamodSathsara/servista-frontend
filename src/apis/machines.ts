@@ -2,7 +2,7 @@ import { api } from './http';
 
 export type MachineCompany = 'FINTECH' | 'GESTETNER';
 export type MachineDivision = 'RENTAL' | 'OUTRIGHT' | 'WORKSHOP' | 'AC' | 'PRODUCTION' | 'ELECTRONIC';
-export type MachineArea = 'COLOMBO' | 'OUTSTATION' | 'SUBURB';
+export type MachineArea = 'COLOMBO' | 'OUTSTATION' | 'SUBURB' | 'UNKNOWN';
 export type MachineCurrentStatus = 'INSTALLATION_PENDING' | 'ACTIVE_FS' | 'ACTIVE_MA' | 'NO_SERVICE' | 'OUT_OF_SERVICE' | 'RETURNED' | 'REMOVED';
 
 export interface MachineRequest {
@@ -19,10 +19,10 @@ export interface MachineResponse {
   modelId: number; modelNumber: string; modelName: string; currentStatus: MachineCurrentStatus; agreementType: 'FS' | 'MA' | 'NS' | null;
   currentMainTechnicianId: number | null; currentServiceTechnicianId: number | null; dealerId: number | null; repId: number | null; salesmanId: number | null;
   originalInstallDate: string | null; machineNote: string | null; creditNoteNumber: string | null;
-  customerSiteId: number; customerId: number; siteName: string; addressLine1: string; addressLine2: string | null; addressLine3: string | null;
-  area: MachineArea; cityId: number; latitude: number | null; longitude: number | null; isHeadOffice: boolean; siteActive: boolean;
-  siteContactId: number; contactName: string; mobileNumber: string | null; email: string; designation: string | null; isPrimaryContact: boolean; contactActive: boolean;
-  machineInvoiceId: number; invoiceNumber: string; belitaInvoiceNumber: string | null; invoiceDate: string | null; invoiceNote: string | null;
+  customerSiteId: number | null; customerId: number | null; siteName: string | null; addressLine1: string | null; addressLine2: string | null; addressLine3: string | null;
+  area: MachineArea | null; cityId: number | null; latitude: number | null; longitude: number | null; isHeadOffice: boolean | null; siteActive: boolean | null;
+  siteContactId: number | null; contactName: string | null; mobileNumber: string | null; email: string | null; designation: string | null; isPrimaryContact: boolean | null; contactActive: boolean | null;
+  machineInvoiceId: number | null; invoiceNumber: string | null; belitaInvoiceNumber: string | null; invoiceDate: string | null; invoiceNote: string | null;
   createdBy: number; createdAt: string; updatedBy: number | null; updatedAt: string | null;
 }
 
@@ -56,6 +56,8 @@ export const getMachinesByCustomer = async (customerId: number) =>
   (await api.get<MachineResponse[]>(`/api/machines/customer/${customerId}`)).data;
 export const getMachinesByMainTechnician = async (technicianId: number) =>
   (await api.get<MachineResponse[]>(`/api/machines/main-technician/${technicianId}`)).data;
+export const getServiceTechnicianMachineCount = async (technicianId: number) =>
+  (await api.get<number>(`/api/machines/service-technician/${technicianId}/count`)).data;
 export const getCustomerMachineCounts = async (customerIds: number[]) =>
   (await api.get<Record<string, number>>('/api/machines/customer-counts', {
     params: { customerIds: customerIds.join(',') },

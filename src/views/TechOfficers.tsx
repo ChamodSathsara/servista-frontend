@@ -12,7 +12,7 @@ import { TechOfficerDrawer } from '../components/techOfficers/TechOfficerDrawer'
 import { CreateTechOfficerDialog } from '../components/techOfficers/CreateTechOfficerDialog';
 import { EditTechOfficerDialog } from '../components/techOfficers/EditTechOfficerDialog';
 import { TechnicianMachinesDialog } from '../components/techOfficers/TechnicianMachinesDialog';
-import { getMachinesByMainTechnician, type MachineResponse } from '../apis/machines';
+import { getMachinesByMainTechnician, getServiceTechnicianMachineCount, type MachineResponse } from '../apis/machines';
 import { TechnicianPerformanceDialog } from '../components/techOfficers/TechnicianPerformanceDialog';
 
 type CreateValues = Omit<CreateTechnicianRequest, 'createdBy'>;
@@ -40,6 +40,8 @@ export function TechOfficers() {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [mainMachines, setMainMachines] = useState<MachineResponse[]>([]);
   const [mainMachinesLoading, setMainMachinesLoading] = useState(false);
+  const [serviceMachineCount, setServiceMachineCount] = useState(0);
+  const [serviceMachinesLoading, setServiceMachinesLoading] = useState(false);
   const [machinesOpen, setMachinesOpen] = useState(false);
   const [performanceOpen, setPerformanceOpen] = useState(false);
 
@@ -97,10 +99,15 @@ export function TechOfficers() {
   const openDetails = async (technician: TechnicianResponse) => {
     setSelected(null); setDetailError(null); setDetailLoading(true);
     setMainMachines([]); setMainMachinesLoading(true); setMachinesOpen(false);
+    setServiceMachineCount(0); setServiceMachinesLoading(true);
     void getMachinesByMainTechnician(technician.technicianId)
       .then(setMainMachines)
       .catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'Unable to load technician machines.'))
       .finally(() => setMainMachinesLoading(false));
+    void getServiceTechnicianMachineCount(technician.technicianId)
+      .then(setServiceMachineCount)
+      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'Unable to load service technician machine count.'))
+      .finally(() => setServiceMachinesLoading(false));
     try { setSelected(await getTechnician(technician.technicianId)); }
     catch (error) { setDetailError(error instanceof Error ? error.message : 'Unable to load technician details.'); }
     finally { setDetailLoading(false); }
@@ -118,7 +125,7 @@ export function TechOfficers() {
       throw error;
     }
   };
-  const closeDetails = () => { setEditOpen(false); setMachinesOpen(false); setPerformanceOpen(false); setSelected(null); setMainMachines([]); setDetailError(null); setDetailLoading(false); setMainMachinesLoading(false); };
+  const closeDetails = () => { setEditOpen(false); setMachinesOpen(false); setPerformanceOpen(false); setSelected(null); setMainMachines([]); setServiceMachineCount(0); setDetailError(null); setDetailLoading(false); setMainMachinesLoading(false); setServiceMachinesLoading(false); };
 
   return <div className="mx-auto max-w-7xl">
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><h1 className="text-2xl font-semibold tracking-tight text-ink">Tech Officers</h1>
@@ -153,9 +160,9 @@ export function TechOfficers() {
       <div className="border-t border-line px-5 py-3 text-xs text-ink-muted">Showing {filtered.length} of {technicians.length} technicians</div>
     </div>
     <CreateTechOfficerDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreate={handleCreate} />
-    <TechOfficerDrawer technician={selected} loading={detailLoading} error={detailError} mainMachineCount={mainMachines.length} machinesLoading={mainMachinesLoading} onShowMachines={() => setMachinesOpen(true)} onViewPerformance={() => setPerformanceOpen(true)} onEdit={() => setEditOpen(true)} onClose={closeDetails} />
-    <EditTechOfficerDialog key={`${selected?.technicianId ?? 'none'}-${editOpen}`} open={editOpen} technician={selected} onClose={() => setEditOpen(false)} onSave={handleUpdate} />
+    <TechOfficerDrawer technician={selected} loading={detailLoading} error={detailError} mainMachineCount={mainMachines.length} serviceMachineCount={serviceMachineCount} machinesLoading={mainMachinesLoading} serviceMachinesLoading={serviceMachinesLoading} onShowMachines={() => setMachinesOpen(true)} onViewPerformance={() => setPerformanceOpen(true)} onEdit={() => setEditOpen(true)} onClose={closeDetails} />
+    <EditTechOfficerDialog key={`edit-${selected?.technicianId ?? 'none'}-${editOpen}`} open={editOpen} technician={selected} onClose={() => setEditOpen(false)} onSave={handleUpdate} />
     <TechnicianMachinesDialog open={machinesOpen} technician={selected} machines={mainMachines} loading={mainMachinesLoading} onClose={() => setMachinesOpen(false)} />
-    <TechnicianPerformanceDialog key={`${selected?.technicianId ?? 'none'}-${performanceOpen}`} open={performanceOpen} technician={selected} onClose={() => setPerformanceOpen(false)} />
+    <TechnicianPerformanceDialog key={`performance-${selected?.technicianId ?? 'none'}-${performanceOpen}`} open={performanceOpen} technician={selected} onClose={() => setPerformanceOpen(false)} />
   </div>;
 }

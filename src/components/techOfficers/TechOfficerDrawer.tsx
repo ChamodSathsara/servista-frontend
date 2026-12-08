@@ -7,9 +7,9 @@ import { StatusBadge } from '../ui/StatusBadge';
 import { formatDate, initials } from '../../utils/format';
 import type { TechnicianResponse } from '../../apis/technicians';
 
-interface Props { technician: TechnicianResponse | null; loading: boolean; error: string | null; mainMachineCount: number; machinesLoading: boolean; onShowMachines: () => void; onViewPerformance: () => void; onEdit: () => void; onClose: () => void }
+interface Props { technician: TechnicianResponse | null; loading: boolean; error: string | null; mainMachineCount: number; serviceMachineCount: number; machinesLoading: boolean; serviceMachinesLoading: boolean; onShowMachines: () => void; onViewPerformance: () => void; onEdit: () => void; onClose: () => void }
 
-export function TechOfficerDrawer({ technician, loading, error, mainMachineCount, machinesLoading, onShowMachines, onViewPerformance, onEdit, onClose }: Props) {
+export function TechOfficerDrawer({ technician, loading, error, mainMachineCount, serviceMachineCount, machinesLoading, serviceMachinesLoading, onShowMachines, onViewPerformance, onEdit, onClose }: Props) {
   return <Drawer open={loading || !!error || !!technician} onClose={onClose} labelledBy="tech-drawer-title" widthClass="max-w-xl">
     <div className="px-6 py-7 sm:px-8">
       {loading && <p className="py-16 text-center text-sm text-ink-muted">Loading technician details…</p>}
@@ -32,7 +32,7 @@ export function TechOfficerDrawer({ technician, loading, error, mainMachineCount
             ['Technician role', technician.technicianRole.replaceAll('_', ' ')], ['System role', technician.user.role],
             ['Divisions', technician.divisions.join(', ')], ['Area', technician.user.area],
             ['Cities / coverage', technician.cities ?? '—'],
-            ['Companies', technician.companies.join(', ')], ['Main technician machines', machinesLoading ? 'Loading…' : String(mainMachineCount)], ['Created by', String(technician.user.createdBy)],
+            ['Companies', technician.companies.join(', ')], ['Main technician machines', machinesLoading ? 'Loading…' : String(mainMachineCount)], ['Service technician machines', serviceMachinesLoading ? 'Loading…' : String(serviceMachineCount)], ['Created by', String(technician.user.createdBy)],
           ].map(([label, value]) => <div key={label}><dt className="text-xs text-ink-subtle">{label}</dt><dd className="mt-1 text-sm font-medium text-ink">{value || '—'}</dd></div>)}
         </dl>
       </>}

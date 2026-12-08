@@ -12,6 +12,9 @@ export type ServiceVisitStatus =
   | 'COMPLETED'
   | 'RECALLED'
   | 'CANCELLED';
+export type ServiceVisitCompany = 'GESTETNER' | 'FINTECH';
+export type ServiceVisitDivision = 'RENTAL' | 'OUTRIGHT' | 'WORKSHOP' | 'AC' | 'PRODUCTION' | 'ELECTRONIC';
+export type ServiceVisitAgreementStatus = 'ACTIVE' | 'EXPIRED' | 'TERMINATED' | 'CANCELLED';
 
 export interface ServiceScheduleResponse {
   serviceScheduleId: number;
@@ -79,6 +82,9 @@ export interface ServiceSchedulePageParams {
   size?: number;
   search?: string;
   status?: ServiceVisitStatus;
+  company?: ServiceVisitCompany;
+  division?: ServiceVisitDivision;
+  agreementStatus?: ServiceVisitAgreementStatus;
 }
 
 export const getServiceSchedules = async (params: ServiceSchedulePageParams = {}): Promise<ServiceSchedulePage> => {
@@ -96,6 +102,7 @@ export const getServiceSchedules = async (params: ServiceSchedulePageParams = {}
   }
   return (await api.get<ServiceSchedulePage>('/api/service-schedules', { params: {
     page, size, search: params.search?.trim() || undefined, status: params.status,
+    company: params.company, division: params.division, agreementStatus: params.agreementStatus,
   } })).data;
 };
 
