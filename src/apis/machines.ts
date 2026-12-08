@@ -67,11 +67,22 @@ export const updateMachine = async (id: number, request: MachineRequest) => (awa
 export const deleteMachine = async (id: number) => { await api.delete(`/api/machines/${id}`); };
 export interface CustomerSiteOption { customerSiteId: number; customerId: number; siteName: string; address: string; area: MachineArea }
 export interface MachineHistoryEvent { eventType: 'STATUS' | 'CUSTOMER' | 'TECHNICIAN'; title: string; description: string; occurredAt: string; performedBy: string }
+export type TechnicianMachineBaseRole = 'MAIN' | 'SERVICE';
+export interface TechnicianMachineBaseItem {
+  machineId: number; machineReferenceNumber: string; serialNumber: string; modelNumber: string | null;
+  customerId: number | null; customerName: string | null; siteName: string | null;
+  company: MachineCompany; division: MachineDivision; mainTechnicianId: number | null; serviceTechnicianId: number | null;
+}
+export interface BulkTechnicianReassignmentResponse { assignmentRole: TechnicianMachineBaseRole; sourceTechnicianId: number; targetTechnicianId: number; reassignedMachines: number }
 export const getCustomerSites = async (customerId: number) => (await api.get<CustomerSiteOption[]>('/api/machines/customer-sites', { params: { customerId } })).data;
 export const createCustomerSite = async (request: { site: { customerId: number; siteName: string; addressLine1: string; addressLine2: string | null; addressLine3: string | null; area: MachineArea; cityId: number; latitude: number | null; longitude: number | null; isHeadOffice: boolean; isActive: boolean }; contact: { contactName: string; mobileNumber: string | null; email: string; designation: string | null; isPrimary: boolean; isActive: boolean }; performedBy: number }) => (await api.post<CustomerSiteOption>('/api/machines/customer-sites', request)).data;
 export const getMachineHistory = async (id: number) => (await api.get<MachineHistoryEvent[]>(`/api/machines/${id}/history`)).data;
 export const transferMachineCustomer = async (id: number, request: { customerId: number; customerSiteId: number; assignmentType: 'OUTRIGHT_SALE' | 'RENTAL'; effectiveDate: string; performedBy: number; reason: string | null }) => (await api.post<MachineResponse>(`/api/machines/${id}/customer-transfer`, request)).data;
 export const changeMachineTechnicians = async (id: number, request: { mainTechnicianId: number | null; serviceTechnicianId: number | null; effectiveDate: string; performedBy: number; reason: string | null }) => (await api.post<MachineResponse>(`/api/machines/${id}/technicians`, request)).data;
+export const getTechnicianMachineBase = async (technicianId: number, role: TechnicianMachineBaseRole) =>
+  (await api.get<TechnicianMachineBaseItem[]>(`/api/machines/technician/${technicianId}/machine-base`, { params: { role } })).data;
+export const reassignTechnicianMachineBase = async (technicianId: number, request: { assignmentRole: TechnicianMachineBaseRole; machineIds: number[]; targetTechnicianId: number; effectiveDate: string; performedBy: number; reason: string | null }) =>
+  (await api.post<BulkTechnicianReassignmentResponse>(`/api/machines/technician/${technicianId}/machine-base/reassign`, request)).data;
 export const changeMachineStatus = async (id: number, request: { status: MachineCurrentStatus; performedBy: number; reason: string }) => (await api.post<MachineResponse>(`/api/machines/${id}/status`, request)).data;
 export const returnMachineToStock = async (id: number, request: { returnDate: string; performedBy: number; reason: string }) => (await api.post<MachineResponse>(`/api/machines/${id}/return-to-stock`, request)).data;
 export const getMachineModels = async () => (await api.get<MachineModelResponse[]>('/api/machine-models')).data;
