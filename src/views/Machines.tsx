@@ -12,7 +12,6 @@ import {
   updateMachine,
   transferMachineCustomer,
   changeMachineTechnicians,
-  changeMachineStatus,
   returnMachineToStock,
   getMachineHistory,
   createCustomerSite,
@@ -37,7 +36,7 @@ import { Button } from "../components/ui/Button";
 import { MachinesTable } from "../components/machines/MachinesTable";
 import { MachineDrawer } from "../components/machines/MachineDrawer";
 import { MachineDialog } from "../components/machines/MachineDialog";
-import { CustomerTransferDialog, MachineStatusChangeDialog, ReturnToStockDialog, TechnicianChangeDialog } from "../components/machines/MachineWorkflowDialogs";
+import { CustomerTransferDialog, ReturnToStockDialog, TechnicianChangeDialog } from "../components/machines/MachineWorkflowDialogs";
 import { MachineHistoryDialog } from "../components/machines/MachineHistoryDialog";
 import { MachineAgreementsDialog } from "../components/machines/MachineAgreementsDialog";
 import { createMachineAgreement, getMachineAgreements, type MachineAgreementRequest, type MachineAgreementResponse } from "../apis/machineAgreements";
@@ -53,6 +52,13 @@ import {
   type CityRequest,
   type CityResponse,
 } from "../apis/cities";
+
+const quickMachineFilters: { label: string; company: MachineCompany; division: MachineDivision }[] = [
+  { label: "P2P", company: "GESTETNER", division: "RENTAL" },
+  { label: "DOCULINE", company: "FINTECH", division: "RENTAL" },
+  { label: "GESTETNER OUTRIGHT", company: "GESTETNER", division: "OUTRIGHT" },
+  { label: "FINTECH OUTRIGHT", company: "FINTECH", division: "OUTRIGHT" },
+];
 
 export function Machines() {
   const [machines, setMachines] = useState<MachineResponse[]>([]);
@@ -82,7 +88,6 @@ export function Machines() {
   const [cityDialogOpen, setCityDialogOpen] = useState(false);
   const [customerTransferMachine, setCustomerTransferMachine] = useState<MachineResponse | null>(null);
   const [technicianChangeMachine, setTechnicianChangeMachine] = useState<MachineResponse | null>(null);
-  const [statusChangeMachine, setStatusChangeMachine] = useState<MachineResponse | null>(null);
   const [returnMachine, setReturnMachine] = useState<MachineResponse | null>(null);
   const [historyMachine, setHistoryMachine] = useState<MachineResponse | null>(null);
   const [historyEvents, setHistoryEvents] = useState<MachineHistoryEvent[]>([]);
@@ -319,11 +324,6 @@ export function Machines() {
     const result = await changeMachineTechnicians(technicianChangeMachine.machineId, { ...value, performedBy: userId(), reason: value.reason || null });
     applyWorkflowResult(result); setTechnicianChangeMachine(null); toast.success("Technician assignments updated");
   };
-  const changeStatus = async (value: { status: MachineCurrentStatus; reason: string }) => {
-    if (!statusChangeMachine) return;
-    const result = await changeMachineStatus(statusChangeMachine.machineId, { ...value, performedBy: userId() });
-    applyWorkflowResult(result); setStatusChangeMachine(null); toast.success("Machine status updated", { description: value.status.replaceAll("_", " ") });
-  };
   const returnToStock = async (value: { returnDate: string; reason: string }) => {
     if (!returnMachine) return;
     const result = await returnMachineToStock(returnMachine.machineId, { ...value, performedBy: userId() });
@@ -465,6 +465,12 @@ export function Machines() {
               </button>
             )}
           </div>
+          <div className="mt-3 flex flex-wrap gap-2" aria-label="Quick machine filters">
+            {quickMachineFilters.map((filter) => {
+              const active = companyFilter === filter.company && divisionFilter === filter.division;
+              return <button key={filter.label} type="button" aria-pressed={active} onClick={() => { setCompanyFilter(filter.company); setDivisionFilter(filter.division); setPage(0); }} className={`h-9 rounded-lg border px-3 text-xs font-semibold transition-colors ${active ? "border-brand-700 bg-brand-700 text-white" : "border-line bg-white text-ink hover:border-brand-300 hover:bg-brand-50"}`}>{filter.label}</button>;
+            })}
+          </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <select value={companyFilter} onChange={(e) => { setCompanyFilter(e.target.value as MachineCompany | ""); setPage(0); }} className="h-10 rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20">
               <option value="">All companies</option>
@@ -594,7 +600,6 @@ export function Machines() {
         onDelete={(m) => void remove(m)}
         onChangeCustomer={(machine) => { setTransferInitialCustomerId(null); setCustomerTransferMachine(machine); }}
         onChangeTechnicians={setTechnicianChangeMachine}
-        onChangeStatus={setStatusChangeMachine}
         onReturn={setReturnMachine}
         onHistory={(machine) => void openHistory(machine)}
         onAgreements={(machine) => void openAgreements(machine)}
@@ -602,7 +607,6 @@ export function Machines() {
       <CustomerTransferDialog key={`${customerTransferMachine?.machineId ?? "customer-closed"}-${transferInitialCustomerId ?? "none"}`} machine={customerTransferMachine} customers={customers} cities={cities} initialCustomerId={transferInitialCustomerId} onCreateCustomer={() => setCustomerCreateOpen(true)} onCreateSite={createTransferSite} onClose={() => { setCustomerTransferMachine(null); setTransferInitialCustomerId(null); }} onSave={changeCustomer} />
       <CreateCustomerDialog open={customerCreateOpen} onClose={() => setCustomerCreateOpen(false)} onCreate={createTransferCustomer} />
       <TechnicianChangeDialog key={technicianChangeMachine?.machineId ?? "technician-closed"} machine={technicianChangeMachine} technicians={technicians} onClose={() => setTechnicianChangeMachine(null)} onSave={changeTechnicians} />
-      <MachineStatusChangeDialog key={statusChangeMachine?.machineId ?? "status-closed"} machine={statusChangeMachine} onClose={() => setStatusChangeMachine(null)} onSave={changeStatus} />
       <ReturnToStockDialog key={returnMachine?.machineId ?? "return-closed"} machine={returnMachine} onClose={() => setReturnMachine(null)} onSave={returnToStock} />
       <MachineHistoryDialog machine={historyMachine} events={historyEvents} loading={historyLoading} onClose={() => setHistoryMachine(null)} />
       <MachineAgreementsDialog machine={agreementMachine} agreements={agreements} loading={agreementsLoading} onClose={() => setAgreementMachine(null)} onCreate={addAgreement} />
