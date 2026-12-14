@@ -42,6 +42,8 @@ import { Drawer } from "../components/ui/Drawer";
 import { FormField } from "../components/ui/FormField";
 import { Modal } from "../components/ui/Modal";
 import { StatusBadge, type BadgeTone } from "../components/ui/StatusBadge";
+import { TechnicianSelect } from "../components/techOfficers/TechnicianSelect";
+import { MachineSelect } from "../components/breakdowns/MachineSelect";
 import { fieldClass } from "../utils/styles";
 
 import {
@@ -202,6 +204,13 @@ export function Breakdowns() {
   const selectedMachine = machines.find(
     (x) => String(x.machineId) === machineId,
   );
+  const selectMachine = (value: string) => {
+    setMachineId(value);
+    const machine = machines.find((item) => String(item.machineId) === value);
+    setEmail(machine?.email ?? "");
+    setContactPersonName(machine?.contactName ?? "");
+    setContactMobileNumber(machine?.mobileNumber ?? "");
+  };
   const activeTechs = techs.filter((x) => x.user.isActive);
   const activeSolutionTypes = solutionTypes.filter((x) => x.isActive);
   const activeMeterCounterTypes = meterCounterTypes.filter((x) => x.isActive);
@@ -663,7 +672,6 @@ export function Breakdowns() {
                     ["Reported by", label(selected.reportedByType)],
                     ["Contact person", selected.contactPersonName || "—"],
                     ["Mobile number", selected.contactMobileNumber || "—"],
-                    ["Contact email", selected.contactEmail],
                     ["Reported note", selected.reportedNote || "—"],
                     ["Created at", dateTime(selected.createdAt)],
                     [
@@ -714,31 +722,12 @@ export function Breakdowns() {
               {formError}
             </p>
           )}
-          <FormField label="Machine" htmlFor="bd-machine" required>
-            <select
-              id="bd-machine"
-              value={machineId}
-              onChange={(e) => {
-                setMachineId(e.target.value);
-                const m = machines.find(
-                  (x) => String(x.machineId) === e.target.value,
-                );
-                if (m) {
-                  setEmail(m.email ?? "");
-                  setContactPersonName(m.contactName ?? "");
-                  setContactMobileNumber(m.mobileNumber ?? "");
-                }
-              }}
-              className={fieldClass()}
-            >
-              <option value="">Select machine</option>
-              {machines.map((x) => (
-                <option key={x.machineId} value={x.machineId}>
-                  {x.machineReferenceNumber} · {x.siteName}
-                </option>
-              ))}
-            </select>
-          </FormField>
+          <MachineSelect
+            id="bd-machine"
+            machines={machines}
+            value={machineId}
+            onChange={selectMachine}
+          />
           <FormField label="Customer site" htmlFor="bd-site">
             <input
               id="bd-site"
@@ -821,21 +810,13 @@ export function Breakdowns() {
               className={fieldClass()}
             />
           </FormField>
-          <FormField label="Technician" htmlFor="bd-tech" required>
-            <select
-              id="bd-tech"
-              value={technicianId}
-              onChange={(e) => setTechnicianId(e.target.value)}
-              className={fieldClass()}
-            >
-              <option value="">Select technician</option>
-              {activeTechs.map((x) => (
-                <option key={x.technicianId} value={x.technicianId}>
-                  {x.user.userName} · {x.techCode}
-                </option>
-              ))}
-            </select>
-          </FormField>
+          <TechnicianSelect
+            id="bd-tech"
+            label="Technician"
+            technicians={activeTechs}
+            value={technicianId}
+            onChange={setTechnicianId}
+          />
           <FormField label="Informed solution" htmlFor="bd-solution">
             <select
               id="bd-solution"
