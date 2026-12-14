@@ -47,7 +47,6 @@ import { fieldClass } from "../utils/styles";
 import {
   getCurrentUser,
   isTechnician,
-  technicianIdForUser,
 } from "../utils/session";
 
 const tone = (status: string): BadgeTone =>
@@ -107,6 +106,8 @@ export function Breakdowns() {
   const [solutionTypeId, setSolutionTypeId] = useState("");
   const [expectedAt, setExpectedAt] = useState("");
   const [email, setEmail] = useState("");
+  const [contactPersonName, setContactPersonName] = useState("");
+  const [contactMobileNumber, setContactMobileNumber] = useState("");
   const [technicianId, setTechnicianId] = useState("");
   const [reason, setReason] = useState("");
   const [cancelReason, setCancelReason] = useState("");
@@ -195,7 +196,7 @@ export function Breakdowns() {
             x.machineReferenceNumber,
             x.siteName,
             x.contactEmail,
-          ].some((v) => v.toLowerCase().includes(q))),
+          ].some((v) => v?.toLowerCase().includes(q))),
     );
   }, [items, query, status]);
   const selectedMachine = machines.find(
@@ -223,6 +224,8 @@ export function Breakdowns() {
     setSolutionTypeId("");
     setExpectedAt("");
     setEmail("");
+    setContactPersonName("");
+    setContactMobileNumber("");
     setTechnicianId("");
     setReason("Assigned based on customer area");
     setFormError("");
@@ -242,8 +245,16 @@ export function Breakdowns() {
       setFormError("Select a technician.");
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email)) {
       setFormError("Enter a valid contact email.");
+      return;
+    }
+    if (!contactPersonName.trim()) {
+      setFormError("Enter the contact person name.");
+      return;
+    }
+    if (!/^[+\d][\d\s-]{8,19}$/.test(contactMobileNumber.trim())) {
+      setFormError("Enter a valid contact mobile number.");
       return;
     }
     if (reportedType === "PORTAL_CONTACT" && !portalId) {
@@ -273,7 +284,9 @@ export function Breakdowns() {
           cancelledBy: null,
           cancelReason: null,
           expectedCompletionAt: expectedAt || null,
-          contactEmail: email.trim(),
+          contactEmail: email.trim() || null,
+          contactPersonName: contactPersonName.trim(),
+          contactMobileNumber: contactMobileNumber.trim(),
         },
         technicianAssignment: {
           technicianId: Number(technicianId),
@@ -646,8 +659,11 @@ export function Breakdowns() {
                 </div>
                 <dl className="mt-7 grid gap-5 border-t border-line pt-6 sm:grid-cols-2">
                   {[
-                    ["Contact email", selected.contactEmail],
+                    ["Contact email", selected.contactEmail || "—"],
                     ["Reported by", label(selected.reportedByType)],
+                    ["Contact person", selected.contactPersonName || "—"],
+                    ["Mobile number", selected.contactMobileNumber || "—"],
+                    ["Contact email", selected.contactEmail],
                     ["Reported note", selected.reportedNote || "—"],
                     ["Created at", dateTime(selected.createdAt)],
                     [
@@ -707,7 +723,11 @@ export function Breakdowns() {
                 const m = machines.find(
                   (x) => String(x.machineId) === e.target.value,
                 );
-                if (m) setEmail(m.email ?? "");
+                if (m) {
+                  setEmail(m.email ?? "");
+                  setContactPersonName(m.contactName ?? "");
+                  setContactMobileNumber(m.mobileNumber ?? "");
+                }
               }}
               className={fieldClass()}
             >
@@ -765,12 +785,30 @@ export function Breakdowns() {
               />
             </FormField>
           )}
-          <FormField label="Contact email" htmlFor="bd-email" required>
+          <FormField label="Contact email" htmlFor="bd-email">
             <input
               id="bd-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              className={fieldClass()}
+            />
+          </FormField>
+          <FormField label="Contact person name" htmlFor="bd-contact-name" required>
+            <input
+              id="bd-contact-name"
+              value={contactPersonName}
+              onChange={(e) => setContactPersonName(e.target.value)}
+              className={fieldClass()}
+            />
+          </FormField>
+          <FormField label="Mobile number" htmlFor="bd-contact-mobile" required>
+            <input
+              id="bd-contact-mobile"
+              type="tel"
+              value={contactMobileNumber}
+              onChange={(e) => setContactMobileNumber(e.target.value)}
+              placeholder="0771234567"
               className={fieldClass()}
             />
           </FormField>

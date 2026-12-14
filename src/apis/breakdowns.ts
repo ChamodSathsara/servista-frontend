@@ -15,7 +15,8 @@ export interface BreakdownResponse {
   informedSolutionTypeId: number | null; status: BreakdownStatus; approvedBy: number | null; approvedAt: string | null;
   startNote: string | null; startedAt: string | null; actualSolutionTypeId: number | null; solutionNote: string | null;
   completedAt: string | null; cancelledBy: number | null; cancelledAt: string | null; cancelReason: string | null;
-  createdAt: string; expectedCompletionAt: string | null; contactEmail: string;
+  createdAt: string; expectedCompletionAt: string | null; contactEmail: string | null;
+  contactPersonName: string | null; contactMobileNumber: string | null;
   assignedTechnicianId?: number | null;
   technicianAssignment?: TechnicianAssignmentResponse | null;
 }
@@ -31,7 +32,8 @@ export interface CreateBreakdownRequest {
     reportedByPortalAccountId: number | null; reportedByUserId: number | null; reportedNote: string | null;
     informedSolutionTypeId: number | null; status: 'ASSIGNED'; approvedBy: number | null; startNote: null;
     actualSolutionTypeId: null; solutionNote: null; cancelledBy: null; cancelReason: null;
-    expectedCompletionAt: string | null; contactEmail: string;
+    expectedCompletionAt: string | null; contactEmail: string | null;
+    contactPersonName: string; contactMobileNumber: string;
   };
   technicianAssignment: { technicianId: number; assignedBy: number; assignmentStatus: 'CURRENT'; reason: string | null };
 }
