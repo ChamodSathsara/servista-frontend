@@ -358,7 +358,7 @@ export function Machines() {
       customerName: value.customerName.trim(), addressLine1: value.addressLine1.trim() || undefined,
       addressLine2: value.addressLine2.trim() || undefined, addressLine3: value.addressLine3.trim() || undefined,
       headOfficeTelNumber: value.headOfficeTel.trim() || undefined, headOfficeEmail: value.headOfficeEmail.trim() || undefined,
-      isActive: value.isActive, customerGrade: value.grade as ApiCustomerGrade,
+      isActive: value.isActive, isDealer: value.isDealer, customerGrade: value.grade as ApiCustomerGrade,
       customerType: value.type as ApiCustomerType, customerSegment: value.segment as ApiCustomerSegment,
       createdBy: userId(), companies: value.companies, salesmanId: Number(value.salesmanId),
     });

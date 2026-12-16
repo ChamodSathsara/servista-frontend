@@ -31,6 +31,7 @@ export function EditCustomerDialog({ open, customer, onClose, onSave }: Props) {
     headOfficeTelNumber: customer.headOfficeTel || undefined,
     headOfficeEmail: customer.headOfficeEmail || undefined,
     isActive: customer.isActive,
+    isDealer: customer.isDealer ?? false,
     customerGrade: customer.grade as ApiCustomerGrade,
     customerType: customer.type as ApiCustomerType,
     customerSegment: customer.segment as ApiCustomerSegment,
@@ -80,6 +81,7 @@ export function EditCustomerDialog({ open, customer, onClose, onSave }: Props) {
       <FormField label="Address line 2" htmlFor="edit-customer-address-2"><input id="edit-customer-address-2" value={values.addressLine2 ?? ''} maxLength={150} onChange={(e) => set('addressLine2', e.target.value)} className={fieldClass()} /></FormField>
       <FormField label="Address line 3" htmlFor="edit-customer-address-3"><input id="edit-customer-address-3" value={values.addressLine3 ?? ''} maxLength={150} onChange={(e) => set('addressLine3', e.target.value)} className={fieldClass()} /></FormField>
       <label className="sm:col-span-2 flex items-center justify-between rounded-lg border border-line px-4 py-3"><span className="text-sm font-medium text-ink">Active customer</span><input type="checkbox" checked={values.isActive} onChange={(e) => set('isActive', e.target.checked)} /></label>
+      <label className="sm:col-span-2 flex items-center justify-between rounded-lg border border-line px-4 py-3"><span><span className="block text-sm font-medium text-ink">Dealer customer</span><span className="block text-xs text-ink-muted">This customer can be identified as a dealer.</span></span><input type="checkbox" checked={values.isDealer} onChange={(e) => set('isDealer', e.target.checked)} /></label>
     </div>}
   </Modal>;
 }

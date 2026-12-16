@@ -18,6 +18,7 @@ export interface CustomerFormValues {
   segment: CustomerSegment | '';
   companies: Company[];
   isActive: boolean;
+  isDealer: boolean;
   siteName: string;
   siteAddress1: string;
   siteAddress2: string;
@@ -44,7 +45,7 @@ function createEmptyValues(): CustomerFormValues {
   return {
     customerName: '', sageCode: '', headOfficeTel: '', headOfficeEmail: '',
     addressLine1: '', addressLine2: '', addressLine3: '',
-    grade: '', type: '', segment: '', companies: [], isActive: true,
+    grade: '', type: '', segment: '', companies: [], isActive: true, isDealer: false,
     siteName: 'Head Office', siteAddress1: '', siteAddress2: '', area: '', cityId: '',
     contactName: '', contactDesignation: '', contactMobile: '', contactEmail: '',
     salesmanId: '', validFrom: todayIso()

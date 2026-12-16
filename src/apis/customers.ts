@@ -51,6 +51,7 @@ export interface CustomerResponse {
   headOfficeTelNumber: string | null;
   headOfficeEmail: string | null;
   isActive: boolean;
+  isDealer: boolean;
   customerGrade: ApiCustomerGrade;
   customerType: ApiCustomerType;
   customerSegment: ApiCustomerSegment;
@@ -71,6 +72,7 @@ export interface CreateCustomerRequest {
   headOfficeTelNumber?: string;
   headOfficeEmail?: string;
   isActive: boolean;
+  isDealer: boolean;
   customerGrade: ApiCustomerGrade;
   customerType: ApiCustomerType;
   customerSegment: ApiCustomerSegment;

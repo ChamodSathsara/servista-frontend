@@ -231,6 +231,14 @@ export function CreateCustomerDialog({ open, onClose, onCreate, salesmenOptions 
             <input type="checkbox" className="peer sr-only" checked={v.isActive} onChange={(ev) => setField('isActive', ev.target.checked)} />
             <span className="relative h-6 w-11 shrink-0 rounded-full bg-line transition-colors duration-150 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform after:duration-150 peer-checked:bg-brand-500 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500/40" aria-hidden="true" />
           </label>
+          <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-line px-4 py-3 sm:col-span-2">
+            <span>
+              <span className="block text-sm font-medium text-ink">Dealer customer</span>
+              <span className="block text-xs text-ink-muted">Enable this when the customer is also a dealer.</span>
+            </span>
+            <input type="checkbox" className="peer sr-only" checked={v.isDealer} onChange={(ev) => setField('isDealer', ev.target.checked)} />
+            <span className="relative h-6 w-11 shrink-0 rounded-full bg-line transition-colors duration-150 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform after:duration-150 peer-checked:bg-brand-500 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500/40" aria-hidden="true" />
+          </label>
         </div>
       }
 

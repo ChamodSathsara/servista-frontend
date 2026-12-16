@@ -37,6 +37,7 @@ export interface Customer {
   headOfficeTel: string;
   headOfficeEmail: string;
   isActive: boolean;
+  isDealer?: boolean;
   grade: CustomerGrade;
   type: CustomerType;
   segment: CustomerSegment;

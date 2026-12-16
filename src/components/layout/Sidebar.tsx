@@ -30,6 +30,10 @@ export function Sidebar({ onNavigate, onSignOut, collapsed = false }: SidebarPro
     ? navSections
         .map((section) => ({ ...section, items: section.items.filter((item) => ['installation-job', 'breakdowns', 'site-visits', 'meter-reading'].includes(item.key)) }))
         .filter((section) => section.items.length > 0)
+    : user.role === 'COORDINATOR'
+    ? navSections
+        .map((section) => ({ ...section, items: section.items.filter((item) => !['machine-invoice', 'manufacturers', 'machine-types', 'cities', 'parts'].includes(item.key)) }))
+        .filter((section) => section.items.length > 0)
     : navSections;
   const initials = user?.userName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'U';
   return (
