@@ -5,6 +5,7 @@ import {
   ArrowLeftIcon,
   AlertTriangleIcon,
   CalendarCheckIcon,
+  ClipboardListIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   DownloadIcon,
@@ -30,8 +31,9 @@ import {
 } from '../apis/reports';
 import { BreakdownReport } from './BreakdownReport';
 import { ServiceVisitReport } from './ServiceVisitReport';
+import { ServiceScheduleReport } from './ServiceScheduleReport';
 
-type ReportSelection = AgreementReportType | 'breakdowns' | 'service-visits';
+type ReportSelection = AgreementReportType | 'breakdowns' | 'service-visits' | 'service-schedule';
 
 const cards = [
   {
@@ -79,6 +81,15 @@ const cards = [
     icon: CalendarCheckIcon,
     accent: 'bg-violet-50 text-violet-700',
   },
+  {
+    type: 'service-schedule' as const,
+    number: '06',
+    title: 'Service Schedule Report',
+    subtitle: 'Technician Monthly Schedule',
+    description: 'Load a technician’s allocated service visits for a selected company and month, then download the printable schedule PDF.',
+    icon: ClipboardListIcon,
+    accent: 'bg-cyan-50 text-cyan-700',
+  },
 ];
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);
@@ -104,7 +115,7 @@ export function Reports() {
     const nextMonthEnd = new Date(now.getFullYear(), now.getMonth() + 2, 0);
     setSelected(type);
     setResult(null);
-    if (type === 'breakdowns' || type === 'service-visits') return;
+    if (type === 'breakdowns' || type === 'service-visits' || type === 'service-schedule') return;
     setFilters({
       ...(type === 'ns' ? thisYear() : { startDate: iso(nextMonthStart), lastDate: iso(nextMonthEnd) }),
       page: 0,
@@ -113,7 +124,7 @@ export function Reports() {
   };
 
   const load = async (next: ReportFilters = filters) => {
-    if (!selected || selected === 'breakdowns' || selected === 'service-visits') return;
+    if (!selected || selected === 'breakdowns' || selected === 'service-visits' || selected === 'service-schedule') return;
     setLoading(true);
     try {
       const data = await getAgreementReport(selected, next);
@@ -127,7 +138,7 @@ export function Reports() {
   };
 
   const download = async (format: 'pdf' | 'excel') => {
-    if (!selected || selected === 'breakdowns' || selected === 'service-visits') return;
+    if (!selected || selected === 'breakdowns' || selected === 'service-visits' || selected === 'service-schedule') return;
     setDownloading(format);
     try {
       await downloadAgreementReport(selected, format, filters);
@@ -170,6 +181,10 @@ export function Reports() {
 
   if (selected === 'service-visits') {
     return <ServiceVisitReport onBack={() => setSelected(null)} />;
+  }
+
+  if (selected === 'service-schedule') {
+    return <ServiceScheduleReport onBack={() => setSelected(null)} />;
   }
 
   return <div className="mx-auto max-w-7xl">

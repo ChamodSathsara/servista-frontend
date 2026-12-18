@@ -257,3 +257,52 @@ export async function downloadServiceVisitReport(format: 'pdf' | 'excel', filter
   anchor.remove();
   URL.revokeObjectURL(url);
 }
+
+export interface ServiceScheduleReportRow {
+  serviceScheduleId: number;
+  serviceType: BreakdownAgreementType;
+  company: ReportCompany;
+  customerCode: string | null;
+  customerName: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  addressLine3: string | null;
+  telephone: string | null;
+  modelNumber: string;
+  serialNumber: string;
+  machineReferenceNumber: string;
+  machineInstallDate: string | null;
+  agreementStartDate: string | null;
+  expectedVisitDate: string;
+  visitNumber: number;
+}
+
+export interface ServiceScheduleReportResponse {
+  technicianCode: string;
+  technicianName: string;
+  company: ReportCompany;
+  month: string;
+  totalVisits: number;
+  visits: ServiceScheduleReportRow[];
+}
+
+export async function getServiceScheduleReport(company: ReportCompany, techCode: string, month: string) {
+  const { data } = await api.get<ServiceScheduleReportResponse>('/api/reports/service-schedules', {
+    params: { company, techCode: techCode.trim(), month },
+  });
+  return data;
+}
+
+export async function downloadServiceScheduleReport(company: ReportCompany, techCode: string, month: string) {
+  const response = await api.get<Blob>('/api/reports/service-schedules/pdf', {
+    params: { company, techCode: techCode.trim(), month }, responseType: 'blob',
+  });
+  const url = URL.createObjectURL(response.data);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `service-schedule-${techCode.trim()}-${month}.pdf`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
