@@ -71,7 +71,7 @@ export type TechnicianMachineBaseRole = 'MAIN' | 'SERVICE';
 export interface TechnicianMachineBaseItem {
   machineId: number; machineReferenceNumber: string; serialNumber: string; modelNumber: string | null;
   customerId: number | null; customerName: string | null; siteName: string | null;
-  company: MachineCompany; division: MachineDivision; mainTechnicianId: number | null; serviceTechnicianId: number | null;
+  company: MachineCompany; division: MachineDivision; mainTechnicianId: number | null; mainTechnicianCode: string | null; serviceTechnicianId: number | null;
 }
 export interface BulkTechnicianReassignmentResponse { assignmentRole: TechnicianMachineBaseRole; sourceTechnicianId: number; targetTechnicianId: number; reassignedMachines: number }
 export const getCustomerSites = async (customerId: number) => (await api.get<CustomerSiteOption[]>('/api/machines/customer-sites', { params: { customerId } })).data;
