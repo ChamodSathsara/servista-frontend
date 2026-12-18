@@ -124,7 +124,7 @@ export function Breakdowns() {
     } finally {
       setLoading(false);
     }
-  }, [technicianMode]);
+  }, []);
   useEffect(() => {
     let cancelled = false;
     getBreakdowns()
