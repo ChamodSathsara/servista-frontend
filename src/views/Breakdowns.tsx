@@ -118,22 +118,7 @@ export function Breakdowns() {
     setLoading(true);
     setError(null);
     try {
-      const [a, b, c, d, e] = await Promise.all([
-        getBreakdowns(),
-        technicianMode
-          ? Promise.resolve([] as MachineResponse[])
-          : getMachines(),
-        technicianMode
-          ? Promise.resolve([] as TechnicianResponse[])
-          : getTechnicians(),
-        getSolutionTypes(),
-        getMeterCounterTypes(),
-      ]);
-      setItems(a);
-      setMachines(b);
-      setTechs(c);
-      setSolutionTypes(d);
-      setMeterCounterTypes(e);
+      setItems(await getBreakdowns());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load breakdowns.");
     } finally {
@@ -142,24 +127,8 @@ export function Breakdowns() {
   }, [technicianMode]);
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      getBreakdowns(),
-      technicianMode ? Promise.resolve([] as MachineResponse[]) : getMachines(),
-      technicianMode
-        ? Promise.resolve([] as TechnicianResponse[])
-        : getTechnicians(),
-      getSolutionTypes(),
-      getMeterCounterTypes(),
-    ])
-      .then(([a, b, c, d, e]) => {
-        if (!cancelled) {
-          setItems(a);
-          setMachines(b);
-          setTechs(c);
-          setSolutionTypes(d);
-          setMeterCounterTypes(e);
-        }
-      })
+    getBreakdowns()
+      .then((a) => { if (!cancelled) setItems(a); })
       .catch((e: unknown) => {
         if (!cancelled)
           setError(
@@ -173,6 +142,18 @@ export function Breakdowns() {
       cancelled = true;
     };
   }, [technicianMode]);
+  const loadCreateOptions = async () => {
+    if (technicianMode || (machines.length && techs.length)) return;
+    const [nextMachines, nextTechs] = await Promise.all([getMachines(), getTechnicians()]);
+    setMachines(nextMachines);
+    setTechs(nextTechs);
+  };
+  const loadActionOptions = async () => {
+    const requests: Promise<unknown>[] = [];
+    if (!solutionTypes.length) requests.push(getSolutionTypes().then(setSolutionTypes));
+    if (!meterCounterTypes.length) requests.push(getMeterCounterTypes().then(setMeterCounterTypes));
+    await Promise.all(requests);
+  };
   const currentUserId = () => {
     const raw =
       localStorage.getItem("currentUser") ??
@@ -226,6 +207,7 @@ export function Breakdowns() {
     }
   };
   const openCreate = () => {
+    void loadCreateOptions().catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Unable to load form options."));
     setMachineId("");
     setReportedType("DATA_ENTRY_OPERATOR");
     setPortalId("");
@@ -368,6 +350,7 @@ export function Breakdowns() {
     }
   };
   const openStart = (item: BreakdownResponse) => {
+    void loadActionOptions().catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Unable to load action options."));
     setSelected(item);
     setStartNote("");
     setMeterCounterTypeId("");
@@ -417,6 +400,7 @@ export function Breakdowns() {
     }
   };
   const openComplete = (item: BreakdownResponse) => {
+    void loadActionOptions().catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Unable to load action options."));
     setSelected(item);
     setActualSolutionTypeId("");
     setSolutionNote("");
@@ -645,6 +629,7 @@ export function Breakdowns() {
                       <Button
                         variant="secondary"
                         onClick={() => {
+                          if (!techs.length) void getTechnicians().then(setTechs).catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Unable to load technicians."));
                           setTechnicianId("");
                           setReason("");
                           setFormError("");
@@ -679,6 +664,10 @@ export function Breakdowns() {
                       dateTime(selected.expectedCompletionAt),
                     ],
                     ["Started at", dateTime(selected.startedAt)],
+                    ["Start note", selected.startNote || "—"],
+                    ["Meter reading", selected.meterReading ? String(selected.meterReading.readingValue) : "—"],
+                    ["Meter captured at", dateTime(selected.meterReading?.readingDatetime ?? null)],
+                    ["Meter note", selected.meterReading?.note || "—"],
                     ["Completed at", dateTime(selected.completedAt)],
                     ["Solution note", selected.solutionNote || "—"],
                     ["Cancelled at", dateTime(selected.cancelledAt)],

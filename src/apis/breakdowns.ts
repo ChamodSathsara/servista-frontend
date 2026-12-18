@@ -17,6 +17,7 @@ export interface BreakdownResponse {
   completedAt: string | null; cancelledBy: number | null; cancelledAt: string | null; cancelReason: string | null;
   createdAt: string; expectedCompletionAt: string | null; contactEmail: string | null;
   contactPersonName: string | null; contactMobileNumber: string | null;
+  meterReading: MeterReadingResponse | null;
   assignedTechnicianId?: number | null;
   technicianAssignment?: TechnicianAssignmentResponse | null;
 }

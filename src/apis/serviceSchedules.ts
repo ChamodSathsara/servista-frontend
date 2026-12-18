@@ -36,6 +36,20 @@ export interface ServiceScheduleResponse {
   solutionTypeId: number | null;
   solutionNote: string | null;
   createdAt: string;
+  meterReading: ServiceVisitMeterReading | null;
+}
+
+export interface ServiceVisitMeterReading {
+  meterReadingId: number;
+  machineId: number;
+  meterCounterTypeId: number;
+  readingValue: number;
+  readingDatetime: string;
+  sourceCode: 'SERVICE';
+  serviceScheduleId: number;
+  capturedByUserId: number;
+  note: string | null;
+  createdAt: string;
 }
 
 export interface StartServiceScheduleRequest {
@@ -53,18 +67,7 @@ export interface CompleteServiceScheduleRequest {
 
 export interface ServiceVisitStartResponse {
   serviceSchedule: ServiceScheduleResponse;
-  meterReading: {
-    meterReadingId: number;
-    machineId: number;
-    meterCounterTypeId: number;
-    readingValue: number;
-    readingDatetime: string;
-    sourceCode: 'SERVICE';
-    serviceScheduleId: number;
-    capturedByUserId: number;
-    note: string | null;
-    createdAt: string;
-  };
+  meterReading: ServiceVisitMeterReading;
 }
 
 export interface ServiceSchedulePage {

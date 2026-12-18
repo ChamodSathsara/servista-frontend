@@ -465,6 +465,9 @@ export function SiteVisits() {
                     ['Started at', optionalDateTime(selected.startedAt)],
                     ['Completed at', optionalDateTime(selected.completedAt)],
                     ['Start note', selected.startNote || '—'],
+                    ['Meter reading', selected.meterReading ? String(selected.meterReading.readingValue) : '—'],
+                    ['Meter captured at', optionalDateTime(selected.meterReading?.readingDatetime ?? null)],
+                    ['Meter note', selected.meterReading?.note || '—'],
                     ['Solution type ID', selected.solutionTypeId ?? '—'],
                     ['Solution note', selected.solutionNote || '—'],
                   ].map(([label, value]) => <div key={String(label)}><dt className="text-xs text-ink-subtle">{label}</dt><dd className="mt-1 break-words text-sm text-ink">{value}</dd></div>)}
